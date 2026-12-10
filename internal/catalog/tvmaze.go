@@ -65,7 +65,7 @@ func (c *HTTPClient) get(ctx context.Context, endpoint string, dest any) error {
 		return err
 	}
 	req.Header.Set("Accept", "application/json")
-	req.Header.Set("User-Agent", "Slate/1.0")
+	req.Header.Set("User-Agent", userAgent)
 	resp, err := c.http.Do(req)
 	if err != nil {
 		return err

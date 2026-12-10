@@ -16,6 +16,8 @@ const (
 	searchLimit    = 10
 	sourceTVMaze   = "tvmaze"
 	sourceWikidata = "wikidata"
+	// Wikimedia throttles clients whose User-Agent carries no contact link.
+	userAgent = "Slate/1.0 (https://github.com/WaltzForLovers/Slate)"
 )
 
 type Card struct {

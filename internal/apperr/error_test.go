@@ -110,3 +110,19 @@ func TestFromMapsPlanAndHidesCause(t *testing.T) {
 		t.Fatal(same)
 	}
 }
+
+func TestCauseKeepsTechnicalReason(t *testing.T) {
+	refused := errors.New("dial tcp: connection refused")
+	if got := Cause(CatalogUnavailable().WithCause(refused)); got != refused {
+		t.Fatalf("catalog cause %v", got)
+	}
+	if got := Cause(Internal(refused)); got != refused {
+		t.Fatalf("internal cause %v", got)
+	}
+	if got := Cause(refused); got != refused {
+		t.Fatalf("plain error %v", got)
+	}
+	if got := Cause(TitleNotFound()); got.Error() != TitleNotFound().Message {
+		t.Fatalf("no cause %v", got)
+	}
+}
