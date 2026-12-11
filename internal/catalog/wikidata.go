@@ -88,7 +88,7 @@ func (c *Wikidata) films(ctx context.Context, ids []string) ([]Show, []string, e
 		"action":     {"wbgetentities"},
 		"ids":        {strings.Join(ids, "|")},
 		"props":      {"labels|claims|sitelinks"},
-		"languages":  {"en"},
+		"languages":  {"en|mul"},
 		"sitefilter": {"enwiki"},
 		"format":     {"json"},
 	}.Encode()
@@ -164,7 +164,7 @@ func (c *Wikidata) get(ctx context.Context, endpoint string, dest any) error {
 		return err
 	}
 	req.Header.Set("Accept", "application/json")
-	req.Header.Set("User-Agent", "Slate/1.0 (local watch queue)")
+	req.Header.Set("User-Agent", userAgent)
 	resp, err := c.http.Do(req)
 	if err != nil {
 		return err
@@ -219,7 +219,7 @@ func (e wikiEntity) film() bool {
 
 func (e wikiEntity) show(id string) (Show, string, bool) {
 	number, err := strconv.Atoi(strings.TrimPrefix(id, "Q"))
-	name := e.Labels["en"].Value
+	name := e.label()
 	if err != nil || number <= 0 || name == "" {
 		return Show{}, "", false
 	}
@@ -230,6 +230,14 @@ func (e wikiEntity) show(id string) (Show, string, bool) {
 		Year:    e.year(),
 		Runtime: e.minutes(),
 	}, e.Sitelinks["enwiki"].Title, true
+}
+
+// Wikidata keeps many titles only under "mul", the label shared by all languages.
+func (e wikiEntity) label() string {
+	if name := e.Labels["en"].Value; name != "" {
+		return name
+	}
+	return e.Labels["mul"].Value
 }
 
 func (e wikiEntity) year() int {

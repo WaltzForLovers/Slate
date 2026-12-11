@@ -53,11 +53,21 @@ func main() {
 		os.Stderr,
 		web.Files,
 	)
-	if err := httpapi.ListenAndServe(addr, handler); err != nil {
-		fmt.Fprintln(os.Stderr, apperr.From(err).Message)
-		if apperr.From(err).Code == apperr.CodeInternal {
-			log.Printf("%v", err)
-		}
-		os.Exit(1)
+	ln, err := httpapi.Listen(addr)
+	if err != nil {
+		exit(err)
 	}
+	fmt.Printf("Slate работает: http://%s\n", addr)
+	fmt.Println("Чтобы остановить, закройте это окно.")
+	if err := httpapi.Serve(ln, handler); err != nil {
+		exit(err)
+	}
+}
+
+func exit(err error) {
+	fmt.Fprintln(os.Stderr, apperr.From(err).Message)
+	if apperr.From(err).Code == apperr.CodeInternal {
+		log.Printf("%v", apperr.Cause(err))
+	}
+	os.Exit(1)
 }

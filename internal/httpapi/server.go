@@ -89,15 +89,22 @@ func staticHandler(files fs.FS) http.Handler {
 	})
 }
 
-func ListenAndServe(addr string, handler http.Handler) error {
+func Listen(addr string) (net.Listener, error) {
 	ln, err := net.Listen("tcp", addr)
 	if err != nil {
 		if errors.Is(err, syscall.EADDRINUSE) {
-			return apperr.PortBusy()
+			return nil, apperr.PortBusy()
 		}
+		return nil, apperr.Internal(err)
+	}
+	return ln, nil
+}
+
+func Serve(ln net.Listener, handler http.Handler) error {
+	if err := (&http.Server{Handler: handler}).Serve(ln); err != nil {
 		return apperr.Internal(err)
 	}
-	return (&http.Server{Handler: handler}).Serve(ln)
+	return nil
 }
 
 func (s *server) register(w http.ResponseWriter, r *http.Request) {
@@ -360,7 +367,7 @@ func readJSON(w http.ResponseWriter, r *http.Request, dest any) error {
 func (s *server) writeErr(w http.ResponseWriter, err error) {
 	app := apperr.From(err)
 	if app.Code == apperr.CodeInternal || app.Code == apperr.CodeCatalogUnavailable {
-		s.log.Printf("%s: %v", app.Code, err)
+		s.log.Printf("%s: %v", app.Code, apperr.Cause(err))
 	}
 	writeJSON(w, statusOf(app.Code), map[string]any{
 		"error": map[string]string{"code": app.Code, "message": app.Message},

@@ -15,19 +15,29 @@ func TestWikidataSearchKeepsFilms(t *testing.T) {
 			http.NotFound(w, r)
 			return
 		}
+		if !strings.Contains(r.Header.Get("User-Agent"), "https://github.com/WaltzForLovers/Slate") {
+			t.Errorf("user agent %q", r.Header.Get("User-Agent"))
+		}
 		switch r.URL.Query().Get("action") {
 		case "wbsearchentities":
 			if r.URL.Query().Get("search") != "dragon & co" {
 				t.Errorf("search %q", r.URL.Query().Get("search"))
 			}
-			w.Write([]byte(`{"search":[{"id":"Q373096","label":"How to Train Your Dragon"},{"id":"Q858935","label":"How to Train Your Dragon"}]}`))
+			w.Write([]byte(`{"search":[{"id":"Q373096","label":"How to Train Your Dragon"},{"id":"Q858935","label":"How to Train Your Dragon"},{"id":"Q155653","label":"Spirited Away"}]}`))
 		case "wbgetentities":
-			if r.URL.Query().Get("ids") != "Q373096|Q858935" {
+			if r.URL.Query().Get("ids") != "Q373096|Q858935|Q155653" {
 				t.Errorf("ids %q", r.URL.Query().Get("ids"))
 			}
+			if r.URL.Query().Get("languages") != "en|mul" {
+				t.Errorf("languages %q", r.URL.Query().Get("languages"))
+			}
 			w.Write([]byte(`{"entities":{
+				"Q155653":{
+					"labels":{"en":{"value":"Spirited Away"},"mul":{"value":"千と千尋の神隠し"}},
+					"claims":{"P31":[{"mainsnak":{"datavalue":{"value":{"id":"Q202866"}}}}]}
+				},
 				"Q373096":{
-					"labels":{"en":{"value":"How to Train Your Dragon"}},
+					"labels":{"mul":{"value":"How to Train Your Dragon"}},
 					"sitelinks":{"enwiki":{"title":"How to Train Your Dragon (2010 film)"}},
 					"claims":{
 						"P31":[{"mainsnak":{"datavalue":{"value":{"id":"Q202866"}}}}],
@@ -59,7 +69,10 @@ func TestWikidataSearchKeepsFilms(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if len(films) != 1 || films[0].ID != 373096 || films[0].Name != "How to Train Your Dragon" || films[0].Year != 2010 || films[0].Runtime != 98 || films[0].Poster != "https://upload.wikimedia.org/httyd.jpg" {
+	if len(films) != 2 || films[0].ID != 373096 || films[0].Name != "How to Train Your Dragon" || films[0].Year != 2010 || films[0].Runtime != 98 || films[0].Poster != "https://upload.wikimedia.org/httyd.jpg" {
 		t.Fatalf("%+v", films)
+	}
+	if films[1].Name != "Spirited Away" || films[1].Poster != "" {
+		t.Fatalf("english label first: %+v", films[1])
 	}
 }

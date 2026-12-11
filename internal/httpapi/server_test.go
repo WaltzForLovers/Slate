@@ -235,9 +235,36 @@ func TestPortBusy(t *testing.T) {
 		t.Fatal(err)
 	}
 	defer ln.Close()
-	err = ListenAndServe(ln.Addr().String(), http.NewServeMux())
+	_, err = Listen(ln.Addr().String())
 	if apperr.From(err).Code != apperr.CodePortBusy {
 		t.Fatal(err)
+	}
+}
+
+func TestCatalogFailureLogsCause(t *testing.T) {
+	db, err := storage.Open(filepath.Join(t.TempDir(), "queue.db"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(func() { db.Close() })
+	var logs bytes.Buffer
+	handler := New(auth.New(db), catalog.New(db, catalog.NewHTTPClient("http://127.0.0.1:9")), queue.New(db), &logs, nil)
+	srv := httptest.NewServer(handler)
+	defer srv.Close()
+	jar, err := cookiejar.New(nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	client := &http.Client{Jar: jar}
+	post(t, client, srv.URL+"/api/register", `{"username":"ann","password":"password"}`)
+	post(t, client, srv.URL+"/api/login", `{"username":"ann","password":"password"}`)
+
+	status, body := get(t, client, srv.URL+"/api/titles?q=chernobyl")
+	if status != http.StatusServiceUnavailable || !strings.Contains(body, apperr.CatalogUnavailable().Message) || strings.Contains(body, "127.0.0.1:9") {
+		t.Fatalf("search: %d %s", status, body)
+	}
+	if !strings.Contains(logs.String(), "CATALOG_UNAVAILABLE") || !strings.Contains(logs.String(), "127.0.0.1:9") {
+		t.Fatalf("log: %q", logs.String())
 	}
 }
 

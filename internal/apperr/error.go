@@ -87,6 +87,14 @@ func Internal(cause error) *Error {
 	return &Error{Code: CodeInternal, Message: "Что-то сломалось. Попробуйте ещё раз.", cause: cause}
 }
 
+func Cause(err error) error {
+	var app *Error
+	if errors.As(err, &app) && app.cause != nil {
+		return app.cause
+	}
+	return err
+}
+
 func From(err error) *Error {
 	if err == nil {
 		return nil
